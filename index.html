@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ROAM: the robot arm on wheels that cleans your room</title>
+  <meta name="description" content="ROAM is a mobile robot arm that uses YOLO object detection and floor-plane homography to find clutter and put it away." />
+  <meta property="og:title" content="ROAM: Room-Organizing Autonomous Manipulator" />
+  <meta property="og:description" content="A robot arm on wheels that sees clutter with YOLO, maps it with homography, and puts it away." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦾</text></svg>" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+  <!-- ===================== NAV ===================== -->
+  <header class="nav" id="top">
+    <div class="container nav-inner">
+      <a href="#top" class="logo"><span class="logo-mark">🦾</span> ROAM</a>
+      <button class="nav-toggle" aria-label="Toggle menu" aria-expanded="false">☰</button>
+      <nav class="nav-links">
+        <a href="#how">How it works</a>
+        <a href="#homography">Homography</a>
+        <a href="#demo">Live demo</a>
+        <a href="#code">Code</a>
+        <a href="#hardware">Hardware</a>
+        <a href="https://github.com/your-username/roam" class="btn btn-small" target="_blank" rel="noopener">GitHub ↗</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- ===================== HERO ===================== -->
+    <section class="hero">
+      <div class="container hero-inner">
+        <div class="hero-copy">
+          <p class="eyebrow">Mobile manipulation · Computer vision · Open source</p>
+          <h1>A robot arm on wheels that <span class="grad">cleans your room.</span></h1>
+          <p class="lead">
+            <strong>ROAM</strong> (Room-Organizing Autonomous Manipulator) looks at your floor,
+            uses <strong>YOLO</strong> to spot socks, cups and toys, turns pixels into real-world
+            centimeters with a <strong>homography</strong>, then drives over, picks each one up and
+            drops it in the bin.
+          </p>
+          <div class="hero-cta">
+            <a href="#demo" class="btn">▶ Try the live demo</a>
+            <a href="#how" class="btn btn-ghost">How it works</a>
+          </div>
+        </div>
+
+        <div class="hero-art">
+          <svg viewBox="0 0 460 380" class="robot-svg" role="img" aria-label="Illustration of ROAM: a wheeled base with a camera mast and a robotic arm reaching for a sock">
+            <defs>
+              <linearGradient id="gBody" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#2b3a55" />
+                <stop offset="1" stop-color="#18223a" />
+              </linearGradient>
+              <linearGradient id="gArm" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0" stop-color="#f59e0b" />
+                <stop offset="1" stop-color="#fbbf24" />
+              </linearGradient>
+              <linearGradient id="gScan" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#22d3ee" stop-opacity=".45" />
+                <stop offset="1" stop-color="#22d3ee" stop-opacity="0" />
+              </linearGradient>
+            </defs>
+
+            <!-- floor -->
+            <line x1="0" y1="342" x2="460" y2="342" stroke="#1f2a3d" stroke-width="2" />
+            <ellipse cx="200" cy="344" rx="150" ry="10" fill="rgba(0,0,0,.4)" />
+
+            <!-- camera scan cone -->
+            <polygon points="142,112 318,342 450,342" fill="url(#gScan)" class="scan-cone" />
+
+            <!-- the sock + YOLO box -->
+            <text x="372" y="338" font-size="34">🧦</text>
+            <g class="yolo-box">
+              <rect x="366" y="300" width="52" height="44" fill="none" stroke="#22d3ee" stroke-width="2" stroke-dasharray="5 3" rx="3" />
+              <rect x="366" y="284" width="76" height="16" fill="#22d3ee" rx="2" />
+              <text x="370" y="296" font-size="11" font-family="ui-monospace, monospace" fill="#04121a" font-weight="700">sock 0.94</text>
+            </g>
+
+            <!-- mast + camera -->
+            <rect x="112" y="118" width="10" height="126" rx="4" fill="#334155" />
+            <rect x="96" y="98" width="46" height="28" rx="7" fill="#0f172a" stroke="#22d3ee" stroke-width="2" />
+            <circle cx="132" cy="112" r="7" fill="#22d3ee" class="lens" />
+            <circle cx="132" cy="112" r="3" fill="#04121a" />
+
+            <!-- base -->
+            <rect x="60" y="238" width="270" height="76" rx="20" fill="url(#gBody)" stroke="#3b4c6b" stroke-width="2" />
+            <rect x="84" y="258" width="120" height="10" rx="5" fill="#0b1220" />
+            <circle cx="96" cy="290" r="5" fill="#34d399" class="led" />
+            <circle cx="114" cy="290" r="5" fill="#22d3ee" class="led led2" />
+            <text x="140" y="296" font-size="15" font-weight="800" fill="#8aa0c2" font-family="system-ui, sans-serif" letter-spacing="3">ROAM</text>
+
+            <!-- wheels -->
+            <g transform="translate(118 316)">
+              <circle r="27" fill="#0b1220" stroke="#475569" stroke-width="4" />
+              <g stroke="#64748b" stroke-width="3">
+                <line x1="-18" y1="0" x2="18" y2="0" />
+                <line x1="0" y1="-18" x2="0" y2="18" />
+                <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="3s" repeatCount="indefinite" />
+              </g>
+            </g>
+            <g transform="translate(272 316)">
+              <circle r="27" fill="#0b1220" stroke="#475569" stroke-width="4" />
+              <g stroke="#64748b" stroke-width="3">
+                <line x1="-18" y1="0" x2="18" y2="0" />
+                <line x1="0" y1="-18" x2="0" y2="18" />
+                <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="3s" repeatCount="indefinite" />
+              </g>
+            </g>
+
+            <!-- arm turret -->
+            <rect x="246" y="222" width="48" height="20" rx="6" fill="#334155" />
+
+            <!-- arm: shoulder -> elbow -> wrist -> gripper -->
+            <g>
+              <animateTransform attributeName="transform" type="rotate"
+                values="5 270 232; 50 270 232; 50 270 232; 5 270 232; 5 270 232"
+                keyTimes="0; .35; .55; .85; 1" dur="6s" repeatCount="indefinite" />
+              <rect x="259" y="118" width="22" height="118" rx="11" fill="url(#gArm)" />
+              <circle cx="270" cy="232" r="13" fill="#1e293b" stroke="#fbbf24" stroke-width="3" />
+              <g>
+                <animateTransform attributeName="transform" type="rotate"
+                  values="50 270 122; 122 270 122; 122 270 122; 50 270 122; 50 270 122"
+                  keyTimes="0; .35; .55; .85; 1" dur="6s" repeatCount="indefinite" />
+                <rect x="261" y="20" width="18" height="106" rx="9" fill="url(#gArm)" />
+                <circle cx="270" cy="122" r="11" fill="#1e293b" stroke="#fbbf24" stroke-width="3" />
+                <circle cx="270" cy="22" r="8" fill="#1e293b" stroke="#fbbf24" stroke-width="3" />
+                <!-- gripper -->
+                <rect x="258" y="6" width="24" height="9" rx="3" fill="#475569" />
+                <rect x="258" y="-12" width="5" height="19" rx="2" fill="#94a3b8">
+                  <animate attributeName="x" values="256;256;262;262;256" keyTimes="0;.38;.45;.8;1" dur="6s" repeatCount="indefinite" />
+                </rect>
+                <rect x="277" y="-12" width="5" height="19" rx="2" fill="#94a3b8">
+                  <animate attributeName="x" values="279;279;273;273;279" keyTimes="0;.38;.45;.8;1" dur="6s" repeatCount="indefinite" />
+                </rect>
+              </g>
+            </g>
+          </svg>
+        </div>
+      </div>
+
+      <div class="container stats">
+        <div class="stat"><span class="stat-num">YOLO</span><span class="stat-label">real-time object detection</span></div>
+        <div class="stat"><span class="stat-num">3×3</span><span class="stat-label">homography, pixels → cm</span></div>
+        <div class="stat"><span class="stat-num">5-DOF</span><span class="stat-label">arm on a differential-drive base</span></div>
+        <div class="stat"><span class="stat-num">1 bin</span><span class="stat-label">where all the clutter ends up</span></div>
+      </div>
+    </section>
+
+    <!-- ===================== HOW IT WORKS ===================== -->
+    <section id="how" class="section">
+      <div class="container">
+        <p class="eyebrow">The pipeline</p>
+        <h2>From a messy floor to a clean one in five steps</h2>
+        <div class="steps">
+          <article class="step reveal">
+            <div class="step-icon">📷</div>
+            <h3>1 · See</h3>
+            <p>A camera on the robot's mast streams frames of the floor. Each frame is undistorted first, so straight lines stay straight.</p>
+          </article>
+          <article class="step reveal">
+            <div class="step-icon">🎯</div>
+            <h3>2 · Detect</h3>
+            <p><strong>YOLO</strong> runs on every frame and returns bounding boxes such as <code>sock 0.94</code> and <code>cup 0.88</code>. Classes we don't want to touch are filtered out.</p>
+          </article>
+          <article class="step reveal">
+            <div class="step-icon">🗺️</div>
+            <h3>3 · Map</h3>
+            <p>The bottom-center of each box is where the object touches the floor. A <strong>homography</strong> turns that pixel into an <em>(X, Y)</em> position on the floor in centimeters.</p>
+          </article>
+          <article class="step reveal">
+            <div class="step-icon">🧭</div>
+            <h3>4 · Plan</h3>
+            <p>Items are ordered nearest-first and the wheeled base drives until each one is within the arm's reach.</p>
+          </article>
+          <article class="step reveal">
+            <div class="step-icon">🦾</div>
+            <h3>5 · Pick &amp; place</h3>
+            <p>Inverse kinematics positions the gripper over the target, grasps it, and carries it to the bin. Then it moves on to the next item.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== HOMOGRAPHY ===================== -->
+    <section id="homography" class="section section-alt">
+      <div class="container two-col">
+        <div class="reveal">
+          <p class="eyebrow">The math</p>
+          <h2>Why homography?</h2>
+          <p>
+            A single camera can't measure depth. But clutter sits <strong>on the floor</strong>, and the
+            floor is a plane. Any two views of a plane are related by a 3×3 matrix
+            <strong>H</strong>, called a homography. Once you know H, every pixel on the floor maps to exactly
+            one real-world point.
+          </p>
+          <div class="equation" aria-label="X Y 1 is proportional to H times u v 1">
+            <div class="vec"><span>X</span><span>Y</span><span>1</span></div>
+            <span class="op">∝</span>
+            <div class="mat">
+              <span>h₁₁</span><span>h₁₂</span><span>h₁₃</span>
+              <span>h₂₁</span><span>h₂₂</span><span>h₂₃</span>
+              <span>h₃₁</span><span>h₃₂</span><span>1</span>
+            </div>
+            <div class="vec"><span>u</span><span>v</span><span>1</span></div>
+          </div>
+          <p class="muted small">(u, v) is a pixel in the image and (X, Y) is a floor position in cm. You divide by the third component to get the result.</p>
+        </div>
+        <div class="reveal">
+          <ul class="facts">
+            <li><strong>8 unknowns, 4 points.</strong> H has 8 degrees of freedom, so four known floor points (e.g. tape marks or ArUco tags) are enough to solve for it.</li>
+            <li><strong>Calibrate once.</strong> The camera is bolted to the base, so H stays fixed relative to the robot. Detections come out in the robot's own frame.</li>
+            <li><strong>Use the foot point.</strong> YOLO boxes include the whole object. The <em>bottom-center</em> of the box is the part actually on the floor plane, so that's the pixel we project.</li>
+            <li><strong>Know the limits.</strong> Tall or overhanging objects, a bumped camera, and lens distortion all add error. The demo below lets you see this happen.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== DEMO ===================== -->
+    <section id="demo" class="section">
+      <div class="container">
+        <p class="eyebrow">Interactive</p>
+        <h2>Live demo: YOLO + homography + cleanup</h2>
+        <p class="lead small-lead">
+          On the left is the camera view with simulated YOLO detections. On the right is the floor map, built
+          entirely from the homography. <strong>Drag the four cyan handles</strong> to change the calibration,
+          or <strong>bump the camera</strong>, and watch the map go wrong and the robot miss its grasps.
+          <span class="muted">(To keep the demo simple, the camera is fixed in the room so you can watch the robot drive.)</span>
+        </p>
+
+        <div class="demo-controls">
+          <button class="btn" id="btnClean">🧹 Start cleaning</button>
+          <button class="btn btn-ghost" id="btnMess">🎲 New mess</button>
+          <button class="btn btn-ghost" id="btnBump">💥 Bump camera</button>
+          <button class="btn btn-ghost" id="btnCalib">🎯 Auto-calibrate</button>
+          <label class="toggle"><input type="checkbox" id="chkTruth" checked /> Show ground truth</label>
+        </div>
+
+        <div class="demo-grid">
+          <figure class="panel">
+            <figcaption><span class="dot dot-red"></span> Camera view · YOLO detections</figcaption>
+            <canvas id="cam" aria-label="Simulated camera view with YOLO bounding boxes and draggable calibration handles"></canvas>
+          </figure>
+          <figure class="panel">
+            <figcaption><span class="dot dot-cyan"></span> Floor map (via homography) · 5 m × 4 m</figcaption>
+            <canvas id="map" aria-label="Top-down floor map computed with the homography"></canvas>
+          </figure>
+        </div>
+
+        <div class="demo-info">
+          <div class="panel info-card">
+            <h4>Status</h4>
+            <dl class="kv">
+              <dt>State</dt><dd id="statState">idle</dd>
+              <dt>Put away</dt><dd id="statPicked">0</dd>
+              <dt>Missed grasps</dt><dd id="statMissed">0</dd>
+              <dt>Mean map error</dt><dd id="statErr">0.0 cm</dd>
+            </dl>
+          </div>
+          <div class="panel info-card">
+            <h4>Estimated H (image → floor)</h4>
+            <pre id="hmatrix" class="hmatrix"></pre>
+          </div>
+          <div class="panel info-card">
+            <h4>Detections</h4>
+            <table class="dets">
+              <thead><tr><th>class</th><th>conf</th><th>foot px</th><th>floor cm</th></tr></thead>
+              <tbody id="dets"></tbody>
+            </table>
+          </div>
+          <div class="panel info-card log-card">
+            <h4>Robot log</h4>
+            <ul id="log" class="log"></ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== CODE ===================== -->
+    <section id="code" class="section section-alt">
+      <div class="container">
+        <p class="eyebrow">Under the hood</p>
+        <h2>The core loop in about 30 lines of Python</h2>
+        <p class="lead small-lead">This uses Ultralytics YOLO for detection and OpenCV for the homography. Everything else is motion control.</p>
+        <div class="code-wrap">
+          <div class="code-head"><span>perception.py</span><button class="copy-btn" data-target="pyCode">Copy</button></div>
+<pre><code id="pyCode" class="lang-py">import cv2
+import numpy as np
+from ultralytics import YOLO
+
+model = YOLO("yolov8n.pt")   # or a model fine-tuned on socks, shoes, toys...
+
+# Four floor points seen in the image (px) and where they really are (cm)
+img_pts   = np.float32([[412, 288], [868, 291], [1190, 702], [95, 698]])
+floor_pts = np.float32([[0, 0], [300, 0], [300, 200], [0, 200]])
+H, _ = cv2.findHomography(img_pts, floor_pts)
+
+CLUTTER = {"cup", "bottle", "book", "teddy bear", "sports ball", "remote"}
+
+def detect_clutter(frame):
+    """Return [(label, X_cm, Y_cm, conf), ...] for objects on the floor."""
+    items = []
+    for box in model(frame, verbose=False)[0].boxes:
+        label = model.names[int(box.cls)]
+        conf = float(box.conf)
+        if label not in CLUTTER or conf &lt; 0.5:
+            continue
+        x1, y1, x2, y2 = box.xyxy[0].tolist()
+        foot = np.float32([[[(x1 + x2) / 2, y2]]])     # bottom-center touches the floor
+        X, Y = cv2.perspectiveTransform(foot, H)[0][0]
+        items.append((label, float(X), float(Y), conf))
+    return items
+
+cap = cv2.VideoCapture(0)
+while True:
+    ok, frame = cap.read()
+    if not ok:
+        break
+    for label, X, Y, conf in detect_clutter(frame):
+        robot.queue_pickup(label, X, Y)   # drive -> IK -> grasp -> bin</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== HARDWARE ===================== -->
+    <section id="hardware" class="section">
+      <div class="container">
+        <p class="eyebrow">Build it</p>
+        <h2>Hardware</h2>
+        <div class="hw-grid">
+          <div class="hw reveal"><span class="hw-icon">🧠</span><h3>Compute</h3><p>NVIDIA Jetson Orin Nano (or a Raspberry Pi 5 with an AI accelerator) runs YOLO on board.</p></div>
+          <div class="hw reveal"><span class="hw-icon">📷</span><h3>Camera</h3><p>A wide-angle USB camera on a mast, angled down at the floor and calibrated for lens distortion.</p></div>
+          <div class="hw reveal"><span class="hw-icon">🦾</span><h3>Arm</h3><p>A 5-DOF serial-bus servo arm with a parallel gripper, controlled through inverse kinematics.</p></div>
+          <div class="hw reveal"><span class="hw-icon">🛞</span><h3>Base</h3><p>Differential drive with two encoder DC motors and a caster, so it can turn in place in tight rooms.</p></div>
+          <div class="hw reveal"><span class="hw-icon">🔋</span><h3>Power</h3><p>A 3S Li-ion pack with separate regulated rails for the logic and the servos.</p></div>
+          <div class="hw reveal"><span class="hw-icon">🛡️</span><h3>Safety</h3><p>Bumper switches, an e-stop button, and soft speed limits whenever a person is detected.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== ROADMAP / FAQ ===================== -->
+    <section class="section section-alt">
+      <div class="container two-col">
+        <div class="reveal">
+          <p class="eyebrow">Roadmap</p>
+          <h2>What's next</h2>
+          <ul class="roadmap">
+            <li class="done">YOLO detection of floor clutter</li>
+            <li class="done">Floor-plane homography calibration</li>
+            <li class="done">Nearest-first pick planning</li>
+            <li>Sort items by type (laundry vs. toys vs. trash)</li>
+            <li>Room-scale SLAM so it can work beyond one camera view</li>
+            <li>Learned grasp poses for soft objects like socks</li>
+          </ul>
+        </div>
+        <div class="reveal">
+          <p class="eyebrow">FAQ</p>
+          <h2>Questions</h2>
+          <details>
+            <summary>Why not use a depth camera?</summary>
+            <p>You could. But a homography works with a cheap RGB camera, adds no compute, and is accurate for anything lying flat on the floor, which is most clutter.</p>
+          </details>
+          <details>
+            <summary>What if the camera gets bumped?</summary>
+            <p>H becomes wrong and every position shifts. ROAM re-detects its ArUco floor tags and recomputes H automatically. Try the 💥 and 🎯 buttons in the demo.</p>
+          </details>
+          <details>
+            <summary>Can it detect socks? They aren't a COCO class.</summary>
+            <p>Not with a stock model. We fine-tune YOLO on a small labeled dataset of household clutter such as socks, shoes, and toy cars.</p>
+          </details>
+          <details>
+            <summary>Will it throw away my stuff?</summary>
+            <p>No. Everything goes into one bin for you to sort. Sorting by type is on the roadmap.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <p>🦾 ROAM · Room-Organizing Autonomous Manipulator</p>
+      <p class="muted">© <span id="year"></span> · Built with YOLO, OpenCV &amp; a lot of socks · <a href="https://github.com/your-username/roam" target="_blank" rel="noopener">GitHub</a></p>
+    </div>
+  </footer>
+
+  <script src="js/homography.js"></script>
+  <script src="js/demo.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
