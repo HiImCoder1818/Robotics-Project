@@ -1,0 +1,80 @@
+import cv2
+import numpy as np
+import math
+from ultralytics import YOLO
+
+model = YOLO("yolo11n.pt")
+cap = cv2.VideoCapture(0)  # or an RTSP URL / video file
+
+# 4 ground points in the image (pixels): click them once and hardcode
+src = np.float32([[480, 230], [1090, 310], [1820, 1080], [100, 1080]])
+# Where those points go in the top-down view (pixels, or metres * scale)
+Pixels_Per_cm = 10
+rectangle_width = 18.415
+rectange_height = 30.48
+robotX = 0
+robotY = 0
+robotAngle = 0
+relativeX = 3
+relativeY = 15
+
+class Object:
+    def __init__(self, relX, relY, cameraAngle, cls):
+        self.x = robotX + relX*math.cos(cameraAngle) + relY*math.sin(cameraAngle)
+        self.y = robotY -relX*math.sin(cameraAngle) + relY*math.cos(cameraAngle)
+        self.cls = cls
+        self.tempx = 0
+        self.tempy = 0
+        self.detections = 1
+    def fixPos(self, newX, newY):
+        self.x = newX+5*self.x/6
+        self.y = newY+5*self.y/6
+
+objects = []
+
+W, Hh = int(rectangle_width * Pixels_Per_cm), int(rectange_height * Pixels_Per_cm)
+dst = np.float32([[0, 0], [W, 0], [W, Hh], [0, Hh]])
+H = cv2.getPerspectiveTransform(src, dst)   # use cv2.findHomography for >4 points
+
+while True:
+    ok, frame = cap.read()
+    if not ok:
+        break
+
+    res = model(frame, verbose=False)[0]
+    top = np.zeros((Hh+100, W, 3), np.uint8)    # bird's-eye canvas
+
+    for box, cls in zip(res.boxes.xyxy.cpu().numpy(), res.boxes.cls.cpu().numpy()):
+        x1, y1, x2, y2 = box
+        foot = np.float32([[[(x1 + x2) / 2, y2]]])          # bottom-center
+        gx, gy = cv2.perspectiveTransform(foot, H)[0, 0]     # ground-plane coords
+        relX = gx - relativeX
+        relY = gy + relativeY
+        actX = robotX + relX*math.cos(robotAngle) + relY*math.sin(robotAngle)
+        actY = robotY -relX*math.sin(robotAngle) + relY*math.cos(robotAngle)
+        best, best_d = None, 5
+        for o in objects:
+            o.detections -=1
+            if o.cls == cls:
+                d = math.hypot(o.x - actX, o.x - actY)
+                if d < best_d:
+                    best, best_d = o, d
+                    best.tempx, best.tempy = actX, actY
+
+        if best:
+            best.detections += 2
+            best.fixPos(actX,actY)
+        else:
+            objects.append(Object(actX,actY,robotAngle,cls))
+
+        for i in objects:
+            if i.detections > 6:
+                cv2.circle(top,(int(i.x),int(i.y),5, (255,0,0),-1))
+        cv2.circle(top, (int(gx), int(gy)), 6, (0, 255, 0), -1)
+        cv2.rectangle(frame, (int(x1), int(y1)), (int(x2), int(y2)), (0, 255, 0), 2)
+
+    cv2.polylines(frame, [src.astype(int)], True, (0, 0, 255), 2)
+    cv2.imshow("camera", frame)
+    cv2.imshow("top-down", top)
+    if cv2.waitKey(1) == 27:
+        break
