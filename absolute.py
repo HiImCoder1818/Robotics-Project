@@ -64,29 +64,6 @@ def in_camera_view(x, y, margin=2):
             relativeY + margin < fwd < relativeY + rectange_height - margin)
 
 
-def to_screen(x, y):
-    """World coordinates -> pixel on the map, with the robot in the centre."""
-    return (int(MAP_SIZE / 2 + (x - robotX) * MAP_SCALE),
-            int(MAP_SIZE / 2 - (y - robotY) * MAP_SCALE))
-
-
-def manual_control(key):
-    """W/S = forward/back, A/D = turn left/right, R = reset pose."""
-    global robotX, robotY, robotAngle
-    a = math.radians(robotAngle)
-    if key == ord('w'):
-        robotX += MOVE_STEP * math.sin(a)
-        robotY += MOVE_STEP * math.cos(a)
-    elif key == ord('s'):
-        robotX -= MOVE_STEP * math.sin(a)
-        robotY -= MOVE_STEP * math.cos(a)
-    elif key == ord('a'):
-        robotAngle -= TURN_STEP
-    elif key == ord('d'):
-        robotAngle += TURN_STEP
-    elif key == ord('r'):
-        robotX, robotY, robotAngle = 0.0, 0.0, 0.0
-
 
 def read150Frames():
     objects = []
@@ -101,7 +78,7 @@ def read150Frames():
             return None
 
         res = model(frame, verbose=False)[0]
-        # top = np.zeros((MAP_SIZE, MAP_SIZE, 3), np.uint8)    # bird's-eye map
+        top = np.zeros((MAP_SIZE, MAP_SIZE, 3), np.uint8)    # bird's-eye map
         seen = set()                                          # objects matched this frame
 
         for box, cls in zip(res.boxes.xyxy.cpu().numpy(), res.boxes.cls.cpu().numpy()):
@@ -130,6 +107,7 @@ def read150Frames():
                 objects.append(new)
                 seen.add(new)
 
+
         # Remove objects the camera should be seeing but isn't (and unconfirmed noise)
         for o in objects.copy():
             if o in seen:
@@ -139,7 +117,9 @@ def read150Frames():
                 if o.misses > MAX_MISSES:
                     objects.remove(o)
 
+
     cap.release()
+
     returned_objects = []
     for o in objects:
         if o.detections >= 100:
