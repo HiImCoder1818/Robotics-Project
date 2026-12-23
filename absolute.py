@@ -7,7 +7,7 @@ model = YOLO("best_ours.pt")
 cap = cv2.VideoCapture(0)  # or an RTSP URL / video file
 
 # 4 ground points in the image (pixels): click them once and hardcode
-src = np.float32([[550, 600], [1370, 600], [1820, 1080], [100, 1080]])
+src = np.float32([[150, 250], [450, 250], [0,720], [600, 720]])
 Pixels_Per_cm = 10
 rectangle_width = 26.5   # cm
 rectange_height = 27     # cm
