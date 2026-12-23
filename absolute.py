@@ -64,6 +64,29 @@ def in_camera_view(x, y, margin=2):
             relativeY + margin < fwd < relativeY + rectange_height - margin)
 
 
+def to_screen(x, y):
+    """World coordinates -> pixel on the map, with the robot in the centre."""
+    return (int(MAP_SIZE / 2 + (x - robotX) * MAP_SCALE),
+            int(MAP_SIZE / 2 - (y - robotY) * MAP_SCALE))
+
+
+def manual_control(key):
+    """W/S = forward/back, A/D = turn left/right, R = reset pose."""
+    global robotX, robotY, robotAngle
+    a = math.radians(robotAngle)
+    if key == ord('w'):
+        robotX += MOVE_STEP * math.sin(a)
+        robotY += MOVE_STEP * math.cos(a)
+    elif key == ord('s'):
+        robotX -= MOVE_STEP * math.sin(a)
+        robotY -= MOVE_STEP * math.cos(a)
+    elif key == ord('a'):
+        robotAngle -= TURN_STEP
+    elif key == ord('d'):
+        robotAngle += TURN_STEP
+    elif key == ord('r'):
+        robotX, robotY, robotAngle = 0.0, 0.0, 0.0
+
 
 def read150Frames():
     objects = []
@@ -107,6 +130,8 @@ def read150Frames():
                 objects.append(new)
                 seen.add(new)
 
+            cv2.circle(top, to_screen(actX, actY), 3, (0, 255, 0), -1)   # raw detection
+            cv2.rectangle(frame, (int(x1), int(y1)), (int(x2), int(y2)), (0, 255, 0), 2)
 
         # Remove objects the camera should be seeing but isn't (and unconfirmed noise)
         for o in objects.copy():
@@ -117,9 +142,45 @@ def read150Frames():
                 if o.misses > MAX_MISSES:
                     objects.remove(o)
 
+        # Draw tracked objects + list
+        for i, o in enumerate(objects):
+            cv2.putText(top, f"{model.names[o.cls]}: ({o.x:.1f}, {o.y:.1f}) cm", (10, 20 + 15 * i),
+                        cv2.FONT_HERSHEY_SIMPLEX, 0.4, (255, 255, 255), 1, cv2.LINE_AA)
+            if o.detections >= 100:
+                cv2.circle(top, to_screen(o.x, o.y), 6, (255, 0, 0), -1)
+                cv2.putText(top, f"{model.names[o.cls]}", to_screen(o.x, o.y),
+                                    cv2.FONT_HERSHEY_SIMPLEX, 0.4, (255, 255, 255), 1, cv2.LINE_AA)
+            elif o.detections >= 10:
+                cv2.circle(top, to_screen(o.x, o.y), 6, (155, 100, 0), -1)
+
+
+        # Draw the camera's ground rectangle on the map
+        hw = rectangle_width / 2
+        corners = [(relativeX - hw, relativeY + rectange_height), (relativeX + hw, relativeY + rectange_height),
+                (relativeX + hw, relativeY), (relativeX - hw, relativeY)]
+        pts = np.array([to_screen(*robot_to_world(r, f)) for r, f in corners], np.int32)
+        cv2.polylines(top, [pts], True, (0, 255, 255), 1)
+
+        # Draw the robot in the centre of the map, with a line showing its heading
+        c = (MAP_SIZE // 2, MAP_SIZE // 2)
+        a = math.radians(robotAngle)
+        tip = (int(c[0] + 25 * math.sin(a)), int(c[1] - 25 * math.cos(a)))
+        cv2.circle(top, c, 8, (0, 0, 255), -1)
+        cv2.line(top, c, tip, (0, 0, 255), 2)
+        cv2.putText(top, f"robot: ({robotX:.1f}, {robotY:.1f}) {robotAngle:.0f} deg", (10, MAP_SIZE - 10),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 0, 255), 1, cv2.LINE_AA)
+
+        cv2.polylines(frame, [src.astype(int)], True, (0, 0, 255), 2)
+        cv2.imshow("camera", frame)
+        cv2.imshow("top-down", top)
+
+        key = cv2.waitKey(1) & 0xFF
+        if key == 27:
+            break
+        manual_control(key)
 
     cap.release()
-
+    cv2.destroyAllWindows()
     returned_objects = []
     for o in objects:
         if o.detections >= 100:
