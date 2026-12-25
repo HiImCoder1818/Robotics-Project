@@ -4,9 +4,10 @@ from ultralytics import YOLO
 
 model = YOLO("yolo11n.pt")
 cap = cv2.VideoCapture(0)  # or an RTSP URL / video file
+print(cap.get(cv2.CAP_PROP_FRAME_WIDTH), cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
 
 # 4 ground points in the image (pixels): click them once and hardcode
-src = np.float32([[480, 230], [1090, 310], [1820, 1080], [100, 1080]])
+src = np.float32([[180, 237], [450, 237], [623, 352], [40, 373]])
 # Where those points go in the top-down view (pixels, or metres * scale)
 Pixels_Per_cm = 10
 W, Hh = int(18.415 * Pixels_Per_cm), int(30.48 * Pixels_Per_cm)

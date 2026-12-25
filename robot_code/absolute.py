@@ -3,18 +3,18 @@ import numpy as np
 import math
 from ultralytics import YOLO
 
-model = YOLO("best_ours.pt")
+model = YOLO("best1.pt")
 cap = cv2.VideoCapture(0)  # or an RTSP URL / video file
 
 # 4 ground points in the image (pixels): click them once and hardcode
-src = np.float32([[150, 250], [450, 250], [633, 470], [0,470]])
+src = np.float32([[150, 200], [400, 185], [630, 400], [55,470]])
 Pixels_Per_cm = 10
-rectangle_width = 26.5   # cm
-rectange_height = 27     # cm
+rectangle_width = 26   # cm
+rectange_height = 28.5     # cm
 
 # Where the ground rectangle sits relative to the robot's centre (cm)
-relativeX = 3    # sideways shift of the rectangle's centre (+ = to the robot's right)
-relativeY = 15   # distance from the robot's centre to the near edge of the rectangle
+relativeX = 3.5    # sideways shift of the rectangle's centre (+ = to the robot's right)
+relativeY = 26   # distance from the robot's centre to the near edge of the rectangle
 
 # Robot pose in world coordinates. Units: cm and degrees.
 # Angle 0 = facing world +Y (up on the map); positive angles turn clockwise (right).
@@ -37,6 +37,7 @@ class Object:
         self.cls = cls
         self.detections = 1
         self.misses = 0
+        self.picked_up = False
 
     def fixPos(self, newX, newY):
         self.x = (newX + 5 * self.x) / 6
@@ -45,6 +46,9 @@ class Object:
 
  # use cv2.findHomography for >4 points
 
+
+def get_categories():
+    return model.names;
 
 def robot_to_world(right, fwd):
     """Point relative to the robot (cm to the right, cm forward) -> world coordinates."""
@@ -183,6 +187,6 @@ def read150Frames():
     cv2.destroyAllWindows()
     returned_objects = []
     for o in objects:
-        if o.detections >= 100:
+        if o.detections >= 70:
             returned_objects.append(o)
     return returned_objects
